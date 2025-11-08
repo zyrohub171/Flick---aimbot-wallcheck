@@ -1,0 +1,507 @@
+--[[
+    Title: zyro hub - flick (The Final Version)
+    Description: The ultimate script, perfected through community feedback. Features a stronger lock-on aimbot and a tactical 0.09s delay on auto-shoot.
+    FIX V17: Adjusted the auto-shoot tactical delay from 0.5 to 0.09 seconds as per follower feedback for a more responsive feel.
+]]
+
+--// SERVICES //--
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local TweenService = game:GetService("TweenService")
+local SignalManager = nil -- Lazy-load the Signal Manager
+
+--// PLAYER & CAMERA //--
+local localPlayer = Players.LocalPlayer
+local camera = workspace.CurrentCamera
+
+--// CONFIGURATION //--
+local correctPassword = "Megazyrohub" 
+
+--// ================== PASSWORD GUI CREATION ================== //--
+local passwordGui = Instance.new("ScreenGui")
+passwordGui.Name = "PasswordGUI"
+passwordGui.Parent = localPlayer:WaitForChild("PlayerGui")
+passwordGui.ResetOnSpawn = false
+passwordGui.ZIndexBehavior = Enum.ZIndexBehavior.Global 
+
+local passwordFrame = Instance.new("Frame")
+passwordFrame.Name = "PasswordFrame"
+passwordFrame.Parent = passwordGui
+passwordFrame.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+passwordFrame.BorderColor3 = Color3.fromRGB(100, 100, 100)
+passwordFrame.BorderSizePixel = 3
+passwordFrame.Position = UDim2.new(0.5, -150, 0.5, -75)
+passwordFrame.Size = UDim2.new(0, 300, 0, 150)
+passwordFrame.ZIndex = 10 
+
+local passwordTitle = Instance.new("TextLabel")
+passwordTitle.Name = "PasswordTitle"
+passwordTitle.Parent = passwordFrame
+passwordTitle.BackgroundTransparency = 1
+passwordTitle.Size = UDim2.new(1, 0, 0, 40)
+passwordTitle.Font = Enum.Font.Arcade
+passwordTitle.Text = "key"
+passwordTitle.TextColor3 = Color3.fromRGB(255, 255, 255)
+passwordTitle.TextSize = 24
+passwordTitle.TextXAlignment = Enum.TextXAlignment.Center
+passwordTitle.TextYAlignment = Enum.TextYAlignment.Center
+passwordTitle.ZIndex = 11
+
+local passwordInput = Instance.new("TextBox")
+passwordInput.Name = "PasswordInput"
+passwordInput.Parent = passwordFrame
+passwordInput.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
+passwordInput.BorderColor3 = Color3.fromRGB(80, 80, 80)
+passwordInput.BorderSizePixel = 2
+passwordInput.Position = UDim2.new(0.1, 0, 0.4, 0)
+passwordInput.Size = UDim2.new(0.8, 0, 0, 40)
+passwordInput.Font = Enum.Font.Arcade
+passwordInput.PlaceholderText = "..."
+passwordInput.TextColor3 = Color3.fromRGB(220, 220, 220)
+passwordInput.TextSize = 18
+passwordInput.ClearTextOnFocus = true
+passwordInput.ZIndex = 11 
+
+local submitButton = Instance.new("TextButton")
+submitButton.Name = "SubmitButton"
+submitButton.Parent = passwordFrame
+submitButton.BackgroundColor3 = Color3.fromRGB(80, 80, 80)
+submitButton.BorderColor3 = Color3.fromRGB(120, 120, 120)
+submitButton.BorderSizePixel = 2
+submitButton.Position = UDim2.new(0.25, 0, 0.75, 0)
+submitButton.Size = UDim2.new(0.5, 0, 0, 30)
+submitButton.Font = Enum.Font.Arcade
+submitButton.Text = "Submit"
+submitButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+submitButton.TextSize = 18
+submitButton.ZIndex = 11
+
+--// ================== MAIN GUI CREATION ================== //--
+
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "MainGUI"
+screenGui.Parent = localPlayer:WaitForChild("PlayerGui")
+screenGui.ResetOnSpawn = false
+screenGui.Enabled = false
+screenGui.ZIndexBehavior = Enum.ZIndexBehavior.Global
+
+local mainFrame = Instance.new("Frame")
+mainFrame.Name = "MainFrame"
+mainFrame.Parent = screenGui
+mainFrame.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
+mainFrame.BorderColor3 = Color3.fromRGB(90, 90, 90)
+mainFrame.BorderSizePixel = 3
+mainFrame.Position = UDim2.new(0.5, -200, 0.5, -150)
+mainFrame.Size = UDim2.new(0, 400, 0, 300)
+mainFrame.Active = true
+mainFrame.Draggable = true
+mainFrame.ZIndex = 2
+
+local titleBar = Instance.new("Frame")
+titleBar.Name = "TitleBar"
+titleBar.Parent = mainFrame
+titleBar.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+titleBar.BorderSizePixel = 0
+titleBar.Size = UDim2.new(1, 0, 0, 35)
+titleBar.ZIndex = 3
+
+local titleLabel = Instance.new("TextLabel")
+titleLabel.Name = "TitleLabel"
+titleLabel.Parent = titleBar
+titleLabel.BackgroundTransparency = 1
+titleLabel.Size = UDim2.new(1, -35, 1, 0)
+titleLabel.Font = Enum.Font.Arcade
+titleLabel.Text = "zyro hub - flick"
+titleLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+titleLabel.TextSize = 20
+titleLabel.TextXAlignment = Enum.TextXAlignment.Center
+titleLabel.TextYAlignment = Enum.TextYAlignment.Center
+titleLabel.ZIndex = 4
+
+local closeButton = Instance.new("TextButton")
+closeButton.Name = "CloseButton"
+closeButton.Parent = titleBar
+closeButton.BackgroundColor3 = Color3.fromRGB(180, 50, 50)
+closeButton.BorderSizePixel = 2
+closeButton.BorderColor3 = Color3.fromRGB(220, 80, 80)
+closeButton.Position = UDim2.new(1, -30, 0.5, -12.5)
+closeButton.Size = UDim2.new(0, 25, 0, 25)
+closeButton.Font = Enum.Font.Arcade
+closeButton.Text = "X"
+closeButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+closeButton.TextSize = 16
+closeButton.ZIndex = 4
+
+--// TAB SYSTEM CREATION //--
+local tabBar = Instance.new("Frame")
+tabBar.Name = "TabBar"
+tabBar.Parent = mainFrame
+tabBar.BackgroundColor3 = Color3.fromRGB(45, 45, 45)
+tabBar.BorderSizePixel = 0
+tabBar.Position = UDim2.new(0, 0, 0, 35)
+tabBar.Size = UDim2.new(1, 0, 0, 30)
+tabBar.ZIndex = 3
+
+local mainTabButton = Instance.new("TextButton")
+mainTabButton.Parent = tabBar
+mainTabButton.BackgroundColor3 = Color3.fromRGB(80, 80, 80)
+mainTabButton.BorderSizePixel = 0
+mainTabButton.Position = UDim2.new(0, 0, 0, 0)
+mainTabButton.Size = UDim2.new(0.5, 0, 1, 0)
+mainTabButton.Font = Enum.Font.Arcade
+mainTabButton.Text = "Main"
+mainTabButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+mainTabButton.TextSize = 18
+mainTabButton.ZIndex = 4
+
+local rageTabButton = Instance.new("TextButton")
+rageTabButton.Parent = tabBar
+rageTabButton.BackgroundColor3 = Color3.fromRGB(60, 60, 60)
+rageTabButton.BorderSizePixel = 0
+rageTabButton.Position = UDim2.new(0.5, 0, 0, 0)
+rageTabButton.Size = UDim2.new(0.5, 0, 1, 0)
+rageTabButton.Font = Enum.Font.Arcade
+rageTabButton.Text = "Rage"
+rageTabButton.TextColor3 = Color3.fromRGB(200, 200, 200)
+rageTabButton.TextSize = 18
+rageTabButton.ZIndex = 4
+
+--// PAGES (CONTENT FRAMES) //--
+local mainPage = Instance.new("Frame")
+mainPage.Name = "MainPage"
+mainPage.Parent = mainFrame
+mainPage.BackgroundTransparency = 1
+mainPage.Position = UDim2.new(0, 0, 0, 65)
+mainPage.Size = UDim2.new(1, 0, 1, -65)
+mainPage.ZIndex = 3
+mainPage.Visible = true
+
+local ragePage = Instance.new("Frame")
+ragePage.Name = "RagePage"
+ragePage.Parent = mainFrame
+ragePage.BackgroundTransparency = 1
+ragePage.Position = UDim2.new(0, 0, 0, 65)
+ragePage.Size = UDim2.new(1, 0, 1, -65)
+ragePage.ZIndex = 3
+ragePage.Visible = false
+
+--// MAIN PAGE CONTENT --
+local aimbotButton = Instance.new("TextButton")
+aimbotButton.Parent = mainPage
+aimbotButton.BackgroundColor3 = Color3.fromRGB(70, 70, 70)
+aimbotButton.BorderColor3 = Color3.fromRGB(110, 110, 110)
+aimbotButton.BorderSizePixel = 2
+aimbotButton.Position = UDim2.new(0.1, 0, 0.05, 0)
+aimbotButton.Size = UDim2.new(0.8, 0, 0.25, 0)
+aimbotButton.Font = Enum.Font.Arcade
+aimbotButton.Text = "Aimbot: Off"
+aimbotButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+aimbotButton.TextSize = 18
+aimbotButton.ZIndex = 3
+
+local espButton = Instance.new("TextButton")
+espButton.Parent = mainPage
+espButton.BackgroundColor3 = Color3.fromRGB(70, 70, 70)
+espButton.BorderColor3 = Color3.fromRGB(110, 110, 110)
+espButton.BorderSizePixel = 2
+espButton.Position = UDim2.new(0.1, 0, 0.35, 0)
+espButton.Size = UDim2.new(0.8, 0, 0.25, 0)
+espButton.Font = Enum.Font.Arcade
+espButton.Text = "ESP: Off"
+espButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+espButton.TextSize = 18
+espButton.ZIndex = 3
+
+local autoShootButton = Instance.new("TextButton")
+autoShootButton.Name = "AutoShootButton"
+autoShootButton.Parent = mainPage
+autoShootButton.BackgroundColor3 = Color3.fromRGB(70, 70, 70)
+autoShootButton.BorderColor3 = Color3.fromRGB(110, 110, 110)
+autoShootButton.BorderSizePixel = 2
+autoShootButton.Position = UDim2.new(0.1, 0, 0.65, 0)
+autoShootButton.Size = UDim2.new(0.8, 0, 0.25, 0)
+autoShootButton.Font = Enum.Font.Arcade
+autoShootButton.Text = "Auto Shoot: Off"
+autoShootButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+autoShootButton.TextSize = 18
+autoShootButton.ZIndex = 3
+
+--// RAGE PAGE CONTENT --
+local wsLabel = Instance.new("TextLabel")
+wsLabel.Parent = ragePage
+wsLabel.BackgroundTransparency = 1
+wsLabel.Font = Enum.Font.Arcade
+wsLabel.Text = "WalkSpeed: 16"
+wsLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+wsLabel.TextSize = 18
+wsLabel.Position = UDim2.new(0.1, 0, 0.1, 0)
+wsLabel.Size = UDim2.new(0.8, 0, 0.15, 0)
+wsLabel.ZIndex = 4
+
+local wsSliderBar = Instance.new("Frame")
+wsSliderBar.Parent = ragePage
+wsSliderBar.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
+wsSliderBar.BorderColor3 = Color3.fromRGB(80, 80, 80)
+wsSliderBar.BorderSizePixel = 1
+wsSliderBar.Position = UDim2.new(0.1, 0, 0.25, 0)
+wsSliderBar.Size = UDim2.new(0.8, 0, 0.1, 0)
+wsSliderBar.ZIndex = 4
+
+local wsSliderHandle = Instance.new("TextButton")
+wsSliderHandle.Parent = wsSliderBar
+wsSliderHandle.BackgroundColor3 = Color3.fromRGB(100, 100, 100)
+wsSliderHandle.BorderSizePixel = 0
+wsSliderHandle.Size = UDim2.new(0.1, 0, 1, 0)
+wsSliderHandle.ZIndex = 5
+
+local jpLabel = Instance.new("TextLabel")
+jpLabel.Parent = ragePage
+jpLabel.BackgroundTransparency = 1
+jpLabel.Font = Enum.Font.Arcade
+jpLabel.Text = "JumpPower: 50"
+jpLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+jpLabel.TextSize = 18
+jpLabel.Position = UDim2.new(0.1, 0, 0.5, 0)
+jpLabel.Size = UDim2.new(0.8, 0, 0.15, 0)
+jpLabel.ZIndex = 4
+
+local jpSliderBar = Instance.new("Frame")
+jpSliderBar.Parent = ragePage
+jpSliderBar.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
+jpSliderBar.BorderColor3 = Color3.fromRGB(80, 80, 80)
+jpSliderBar.BorderSizePixel = 1
+jpSliderBar.Position = UDim2.new(0.1, 0, 0.65, 0)
+jpSliderBar.Size = UDim2.new(0.8, 0, 0.1, 0)
+jpSliderBar.ZIndex = 4
+
+local jpSliderHandle = Instance.new("TextButton")
+jpSliderHandle.Parent = jpSliderBar
+jpSliderHandle.BackgroundColor3 = Color3.fromRGB(100, 100, 100)
+jpSliderHandle.BorderSizePixel = 0
+jpSliderHandle.Size = UDim2.new(0.1, 0, 1, 0)
+jpSliderHandle.ZIndex = 5
+
+-- Open Button
+local openButton = Instance.new("TextButton")
+openButton.Parent = screenGui
+openButton.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+openButton.BorderColor3 = Color3.fromRGB(90, 90, 90)
+openButton.BorderSizePixel = 3
+openButton.Position = UDim2.new(0, 15, 0.5, -30)
+openButton.Size = UDim2.new(0, 120, 0, 50)
+openButton.Font = Enum.Font.Arcade
+openButton.Text = "Open Menu"
+openButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+openButton.TextSize = 16
+openButton.Visible = false
+openButton.ZIndex = 5
+
+--// ================== VARIABLES & FUNCTIONS ================== //--
+
+local aimbotEnabled, espEnabled, autoShootEnabled, currentTarget, isGuiVisible = false, false, false, nil, true
+local espBoxes = {}
+local currentWalkSpeed, currentJumpPower = 16, 50
+local isShooting = false
+local targetAcquiredTime = 0
+
+--// PASSWORD FUNCTIONS --
+local function shakeGui(guiObject)
+    local originalPosition = guiObject.Position
+    local tweenInfo = TweenInfo.new(0.05, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
+    for i = 1, 5 do
+        local randomOffset = UDim2.new(0, math.random(-8, 8), 0, math.random(-8, 8))
+        local shakeTween = TweenService:Create(guiObject, tweenInfo, {Position = originalPosition + randomOffset})
+        shakeTween:Play()
+        shakeTween.Completed:Wait()
+    end
+    TweenService:Create(guiObject, tweenInfo, {Position = originalPosition}):Play()
+end
+
+local function handlePasswordSubmit()
+    if passwordInput.Text == correctPassword then
+        passwordInput.BorderColor3 = Color3.fromRGB(0, 255, 0)
+        local tween = TweenService:Create(passwordFrame, TweenInfo.new(0.5), {BackgroundTransparency = 1})
+        tween:Play()
+        for _, child in ipairs(passwordFrame:GetChildren()) do
+            if child:IsA("GuiObject") then
+                TweenService:Create(child, TweenInfo.new(0.5), {BackgroundTransparency = 1, TextTransparency = 1}):Play()
+            end
+        end
+        tween.Completed:Wait()
+        passwordGui:Destroy()
+        screenGui.Enabled = true
+    else
+        passwordInput.BorderColor3 = Color3.fromRGB(255, 0, 0)
+        shakeGui(passwordFrame)
+        wait(0.5)
+        passwordInput.BorderColor3 = Color3.fromRGB(80, 80, 80)
+    end
+end
+
+--// RAGE FUNCTIONS --
+local function applyCharacterMods()
+    local character = localPlayer.Character
+    if character and character:FindFirstChild("Humanoid") then
+        local humanoid = character.Humanoid
+        humanoid.WalkSpeed = currentWalkSpeed
+        humanoid.JumpPower = currentJumpPower
+        humanoid.UseJumpPower = true
+    end
+end
+
+--// SLIDER LOGIC --
+local function createSlider(sliderBar, sliderHandle, label, minVal, maxVal, valueType)
+    local dragging = false
+    sliderHandle.InputBegan:Connect(function(input) if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then dragging = true end end)
+    sliderHandle.InputEnded:Connect(function(input) if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then dragging = false end end)
+    UserInputService.InputChanged:Connect(function(input)
+        if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+            local mouseX = input.Position.X
+            local barStart = sliderBar.AbsolutePosition.X
+            local barWidth = sliderBar.AbsoluteSize.X
+            local relativeX = math.clamp((mouseX - barStart) / barWidth, 0, 1)
+            sliderHandle.Position = UDim2.new(relativeX, -sliderHandle.AbsoluteSize.X / 2, 0, 0)
+            local value = math.floor(minVal + (maxVal - minVal) * relativeX)
+            if valueType == "WalkSpeed" then currentWalkSpeed = value; label.Text = "WalkSpeed: " .. value
+            elseif valueType == "JumpPower" then currentJumpPower = value; label.Text = "JumpPower: " .. value end
+        end
+    end)
+end
+
+createSlider(wsSliderBar, wsSliderHandle, wsLabel, 1, 100, "WalkSpeed")
+createSlider(jpSliderBar, jpSliderHandle, jpLabel, 50, 1000, "JumpPower")
+wsSliderHandle.Position = UDim2.new((16 - 1) / (100 - 1), 0, 0, 0)
+jpSliderHandle.Position = UDim2.new((50 - 50) / (1000 - 50), 0, 0, 0)
+
+--// AIMBOT & ESP FUNCTIONS --
+function updateEspBox(player)
+    local character = player.Character
+    if not character or not character:FindFirstChild("HumanoidRootPart") or not character:FindFirstChild("Humanoid") or character.Humanoid.Health <= 0 then
+        if espBoxes[player] then espBoxes[player]:Destroy(); espBoxes[player] = nil end
+        return
+    end
+    local hrp = character.HumanoidRootPart
+    local box = espBoxes[player] or Drawing.new("Quad")
+    espBoxes[player] = box
+    local screenPos, visible = camera:WorldToViewportPoint(hrp.Position)
+    if visible then
+        local size = math.max(10, 2000 / screenPos.Z)
+        box.Visible, box.Color, box.Thickness, box.Filled = true, Color3.fromRGB(255, 0, 0), 2, false
+        box.PointA = Vector2.new(screenPos.X - size / 2, screenPos.Y - size)
+        box.PointB = Vector2.new(screenPos.X + size / 2, screenPos.Y - size)
+        box.PointC = Vector2.new(screenPos.X + size / 2, screenPos.Y)
+        box.PointD = Vector2.new(screenPos.X - size / 2, screenPos.Y)
+    else box.Visible = false end
+end
+
+function espLoop()
+    if espEnabled then
+        local currentPlayers = {}
+        for _, player in ipairs(Players:GetPlayers()) do if player ~= localPlayer then currentPlayers[player] = true end end
+        for player, box in pairs(espBoxes) do if not currentPlayers[player] then box:Destroy(); espBoxes[player] = nil end end
+        for player, _ in pairs(currentPlayers) do updateEspBox(player) end
+    else
+        for _, box in pairs(espBoxes) do if box then box:Destroy() end end
+        espBoxes = {}
+    end
+end
+
+function hasLineOfSight(target)
+    if not target or not target.Character or not target.Character:FindFirstChild("HumanoidRootPart") then return false end
+    local raycastParams = RaycastParams.new()
+    raycastParams.FilterDescendantsInstances = {localPlayer.Character, target.Character}
+    raycastParams.FilterType = Enum.RaycastFilterType.Blacklist
+    local result = workspace:Raycast(camera.CFrame.Position, (target.Character.HumanoidRootPart.Position - camera.CFrame.Position), raycastParams)
+    return not result or result.Instance:IsDescendantOf(target.Character)
+end
+
+function findClosestVisiblePlayerToMouse()
+    local closestPlayer, minDistance = nil, math.huge
+    local mousePosition = UserInputService:GetMouseLocation()
+    for _, player in ipairs(Players:GetPlayers()) do
+        if player ~= localPlayer and player.Character and player.Character:FindFirstChild("HumanoidRootPart") and player.Character.Humanoid.Health > 0 and hasLineOfSight(player) then
+            local headPosition = player.Character.Head.Position
+            local screenPosition, onScreen = camera:WorldToViewportPoint(headPosition)
+            if onScreen then
+                local distance = (Vector2.new(screenPosition.X, screenPosition.Y) - mousePosition).Magnitude
+                if distance < minDistance then minDistance, closestPlayer = distance, player end
+            end
+        end
+    end
+    return closestPlayer
+end
+
+local function fireWeaponUsingSignal()
+    if not SignalManager then
+        local success, result = pcall(function()
+            return require(game:GetService("ReplicatedStorage"):WaitForChild("SignalManager"))
+        end)
+        if success then SignalManager = result
+        else warn("Could not find SignalManager module!"); return end
+    end
+    SignalManager.Fire("FireWeapon", Enum.UserInputState.Begin)
+    wait(0.05)
+    SignalManager.Fire("FireWeapon", Enum.UserInputState.End)
+end
+
+function aimbotLoop()
+    if aimbotEnabled then
+        local previousTarget = currentTarget
+        if not currentTarget or not hasLineOfSight(currentTarget) or not (currentTarget.Character and currentTarget.Character.Humanoid.Health > 0) then
+            currentTarget = findClosestVisiblePlayerToMouse()
+        end
+        if currentTarget and currentTarget ~= previousTarget then
+            targetAcquiredTime = tick()
+        end
+
+        if currentTarget and currentTarget.Character and currentTarget.Character:FindFirstChild("HumanoidRootPart") and currentTarget.Character.Humanoid.Health > 0 then
+            camera.CFrame = camera.CFrame:Lerp(CFrame.new(camera.CFrame.Position, currentTarget.Character.Head.Position), 0.8)
+            if autoShootEnabled and not isShooting and tick() > targetAcquiredTime + 0.09 then -- THE REQUESTED DELAY
+                isShooting = true
+                fireWeaponUsingSignal()
+                wait(0.1)
+                isShooting = false
+            end
+        else currentTarget = nil end
+    end
+end
+
+--// GUI INTERACTIONS --
+function switchTab(tabName)
+    mainPage.Visible, ragePage.Visible = (tabName == "Main"), (tabName == "Rage")
+    mainTabButton.BackgroundColor3 = (tabName == "Main") and Color3.fromRGB(80, 80, 80) or Color3.fromRGB(60, 60, 60)
+    mainTabButton.TextColor3 = (tabName == "Main") and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(200, 200, 200)
+    rageTabButton.BackgroundColor3 = (tabName == "Rage") and Color3.fromRGB(80, 80, 80) or Color3.fromRGB(60, 60, 60)
+    rageTabButton.TextColor3 = (tabName == "Rage") and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(200, 200, 200)
+end
+
+mainTabButton.MouseButton1Click:Connect(function() switchTab("Main") end)
+rageTabButton.MouseButton1Click:Connect(function() switchTab("Rage") end)
+
+function toggleGui() isGuiVisible = not isGuiVisible; mainFrame.Visible, openButton.Visible = isGuiVisible, not isGuiVisible end
+
+aimbotButton.MouseButton1Click:Connect(function() aimbotEnabled = not aimbotEnabled; aimbotButton.Text = "Aimbot: " .. (aimbotEnabled and "On" or "Off"); aimbotButton.BackgroundColor3 = aimbotEnabled and Color3.fromRGB(80, 160, 80) or Color3.fromRGB(70, 70, 70); currentTarget = nil end)
+espButton.MouseButton1Click:Connect(function() espEnabled = not espEnabled; espButton.Text = "ESP: " .. (espEnabled and "On" or "Off"); espButton.BackgroundColor3 = espEnabled and Color3.fromRGB(80, 160, 80) or Color3.fromRGB(70, 70, 70) end)
+autoShootButton.MouseButton1Click:Connect(function() autoShootEnabled = not autoShootEnabled; autoShootButton.Text = "Auto Shoot: " .. (autoShootEnabled and "On" or "Off"); autoShootButton.BackgroundColor3 = autoShootEnabled and Color3.fromRGB(80, 160, 80) or Color3.fromRGB(70, 70, 70) end)
+
+closeButton.MouseButton1Click:Connect(toggleGui)
+openButton.MouseButton1Click:Connect(toggleGui)
+
+local dragging, dragStart, startPos = false
+titleBar.InputBegan:Connect(function(input) if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then dragging, dragStart, startPos = true, input.Position, mainFrame.Position; input.Changed:Connect(function() if input.UserInputState == Enum.UserInputState.End then dragging = false end end) end end)
+UserInputService.InputChanged:Connect(function(input) if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then mainFrame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + (input.Position - dragStart).X, startPos.Y.Scale, startPos.Y.Offset + (input.Position - dragStart).Y) end end)
+
+--// INITIALIZATION AND MAIN LOOP --
+submitButton.MouseButton1Click:Connect(handlePasswordSubmit)
+passwordInput.FocusLost:Connect(function(e) if e then handlePasswordSubmit() end end)
+localPlayer.CharacterAdded:Connect(function(character) wait(0.5); applyCharacterMods() end)
+if localPlayer.Character then wait(0.5); applyCharacterMods() end
+
+RunService.RenderStepped:Connect(function()
+    if screenGui.Enabled then 
+        aimbotLoop()
+        espLoop()
+        applyCharacterMods()
+    end
+end)
